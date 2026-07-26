@@ -7,12 +7,16 @@ class EnglishSpeechButton extends StatelessWidget {
     required this.service,
     required this.text,
     this.compact = false,
+    this.playSemanticLabel,
+    this.stopSemanticLabel,
     super.key,
   });
 
   final TextToSpeechService service;
   final String text;
   final bool compact;
+  final String? playSemanticLabel;
+  final String? stopSemanticLabel;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -23,8 +27,8 @@ class EnglishSpeechButton extends StatelessWidget {
       final label = service.isLoading
           ? 'Codka ayaa diyaar garoobaya'
           : speakingThis
-          ? 'Jooji codka English-ka'
-          : 'Dhageyso English pronunciation';
+          ? stopSemanticLabel ?? 'Jooji codka English-ka'
+          : playSemanticLabel ?? 'Dhageyso English pronunciation';
       return Semantics(
         button: true,
         label: label,

@@ -13,6 +13,8 @@ class AppProvider extends ChangeNotifier {
   // Set this to false before publishing the production progression rules.
   static const unlockAllDuringDevelopment = true;
   static const unlockA1DuringDevelopment = unlockAllDuringDevelopment;
+  // Temporary while the B1 curriculum is being built and manually tested.
+  static const unlockB1DuringDevelopment = true;
 
   final LocalStorageService _storage;
   bool initialized = false, splashFinished = false, onboardingComplete = false;
@@ -93,30 +95,56 @@ class AppProvider extends ChangeNotifier {
     String? previousStageId, {
     required bool levelUnlocked,
   }) =>
-      levelUnlocked &&
-      (previousStageId == null ||
-          bLevelProgress.completedStageIds.contains(previousStageId));
+      unlockB1DuringDevelopment ||
+      (levelUnlocked &&
+          (previousStageId == null ||
+              bLevelProgress.completedStageIds.contains(previousStageId)));
 
   Future<void> completeBLevelStage(String stageId) async {
-    bLevelProgress = BLevelProgress(
-      version: bLevelProgress.version,
+    bLevelProgress = bLevelProgress.copyWith(
       completedStageIds: {...bLevelProgress.completedStageIds, stageId},
-      assessmentScores: bLevelProgress.assessmentScores,
-      assessmentAttempts: bLevelProgress.assessmentAttempts,
-      skillScores: bLevelProgress.skillScores,
-      reflections: bLevelProgress.reflections,
+    );
+    await _storage.saveBLevelProgress(bLevelProgress);
+    notifyListeners();
+  }
+
+  Future<void> completeBLevelStep({
+    required String stageId,
+    required String stepId,
+    required int nextStepIndex,
+    String? conversationId,
+    bool guidedResponseCompleted = false,
+  }) async {
+    bLevelProgress = bLevelProgress.copyWith(
+      completedStepIds: {...bLevelProgress.completedStepIds, stepId},
+      currentStepByStage: {
+        ...bLevelProgress.currentStepByStage,
+        stageId: nextStepIndex,
+      },
+      completedConversationIds: conversationId == null
+          ? bLevelProgress.completedConversationIds
+          : {...bLevelProgress.completedConversationIds, conversationId},
+      completedGuidedResponseIds: guidedResponseCompleted
+          ? {...bLevelProgress.completedGuidedResponseIds, stepId}
+          : bLevelProgress.completedGuidedResponseIds,
+    );
+    await _storage.saveBLevelProgress(bLevelProgress);
+    notifyListeners();
+  }
+
+  Future<void> setBLevelCurrentStep(String stageId, int stepIndex) async {
+    bLevelProgress = bLevelProgress.copyWith(
+      currentStepByStage: {
+        ...bLevelProgress.currentStepByStage,
+        stageId: stepIndex,
+      },
     );
     await _storage.saveBLevelProgress(bLevelProgress);
     notifyListeners();
   }
 
   Future<void> saveBLevelReflection(String key, String value) async {
-    bLevelProgress = BLevelProgress(
-      version: bLevelProgress.version,
-      completedStageIds: bLevelProgress.completedStageIds,
-      assessmentScores: bLevelProgress.assessmentScores,
-      assessmentAttempts: bLevelProgress.assessmentAttempts,
-      skillScores: bLevelProgress.skillScores,
+    bLevelProgress = bLevelProgress.copyWith(
       reflections: {...bLevelProgress.reflections, key: value},
     );
     await _storage.saveBLevelProgress(bLevelProgress);
@@ -129,9 +157,7 @@ class AppProvider extends ChangeNotifier {
     Map<String, int> skillScores,
   ) async {
     final previous = bLevelProgress.assessmentScores[unitId] ?? 0;
-    bLevelProgress = BLevelProgress(
-      version: bLevelProgress.version,
-      completedStageIds: bLevelProgress.completedStageIds,
+    bLevelProgress = bLevelProgress.copyWith(
       assessmentScores: {
         ...bLevelProgress.assessmentScores,
         unitId: score > previous ? score : previous,
@@ -141,7 +167,6 @@ class AppProvider extends ChangeNotifier {
         unitId: (bLevelProgress.assessmentAttempts[unitId] ?? 0) + 1,
       },
       skillScores: {...bLevelProgress.skillScores, ...skillScores},
-      reflections: bLevelProgress.reflections,
     );
     await _storage.saveBLevelProgress(bLevelProgress);
     notifyListeners();

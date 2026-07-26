@@ -221,12 +221,12 @@ void main() {
 
     test('weak categories map to recommended stages', () {
       expect(
-        BLevelAssessmentEngine.recommendedStageFor('perfect'),
+        BLevelAssessmentEngine.recommendedStageFor('grammar'),
         'b1-u01-s03',
       );
       expect(
-        BLevelAssessmentEngine.recommendedStageFor('pastperfect'),
-        'b1-u01-s09',
+        BLevelAssessmentEngine.recommendedStageFor('conversation'),
+        'b1-u01-s07',
       );
       expect(
         BLevelAssessmentEngine.recommendedStageFor('problem'),
@@ -236,6 +236,19 @@ void main() {
   });
 
   group('progress and unlocking', () {
+    test('temporary B1 development mode opens stages for testing', () async {
+      SharedPreferences.setMockInitialValues({});
+      final provider = AppProvider(await LocalStorageService.create());
+      expect(AppProvider.unlockB1DuringDevelopment, isTrue);
+      expect(
+        provider.isBLevelStageUnlocked(
+          'b1-u01-stage-not-completed',
+          levelUnlocked: false,
+        ),
+        isTrue,
+      );
+    });
+
     test(
       'B1 is locked before A2 pass and remains open after later failure',
       () {
@@ -313,6 +326,10 @@ void main() {
             assessmentScores: {'b1-u01': 70},
             assessmentAttempts: {'b1-u01': 2},
             reflections: {'b1-u01:confidence': 'Improving'},
+            completedStepIds: {'b1-u01-s01-step-01'},
+            currentStepByStage: {'b1-u01-s01': 1},
+            completedConversationIds: {'b1-u01-chat-tasks'},
+            completedGuidedResponseIds: {'b1-u01-s01-step-03'},
           ),
         );
         final restored = (await LocalStorageService.create()).bLevelProgress;
@@ -320,6 +337,12 @@ void main() {
         expect(restored.assessmentScores['b1-u01'], 70);
         expect(restored.assessmentAttempts['b1-u01'], 2);
         expect(restored.reflections['b1-u01:confidence'], 'Improving');
+        expect(restored.completedStepIds, contains('b1-u01-s01-step-01'));
+        expect(restored.currentStepByStage['b1-u01-s01'], 1);
+        expect(
+          restored.completedConversationIds,
+          contains('b1-u01-chat-tasks'),
+        );
       },
     );
 

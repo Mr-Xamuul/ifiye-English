@@ -6,6 +6,10 @@ class BLevelProgress {
     this.assessmentAttempts = const {},
     this.skillScores = const {},
     this.reflections = const {},
+    this.completedStepIds = const {},
+    this.currentStepByStage = const {},
+    this.completedConversationIds = const {},
+    this.completedGuidedResponseIds = const {},
   });
 
   final int version;
@@ -14,10 +18,42 @@ class BLevelProgress {
   final Map<String, int> assessmentAttempts;
   final Map<String, int> skillScores;
   final Map<String, String> reflections;
+  final Set<String> completedStepIds;
+  final Map<String, int> currentStepByStage;
+  final Set<String> completedConversationIds;
+  final Set<String> completedGuidedResponseIds;
 
   bool isStageCompleted(String stageId) => completedStageIds.contains(stageId);
   bool hasPassedAssessment(String unitId) =>
       (assessmentScores[unitId] ?? 0) >= 70;
+  bool isStepCompleted(String stepId) => completedStepIds.contains(stepId);
+  bool areRequiredStepsComplete(Iterable<String> stepIds) =>
+      stepIds.every(completedStepIds.contains);
+
+  BLevelProgress copyWith({
+    Set<String>? completedStageIds,
+    Map<String, int>? assessmentScores,
+    Map<String, int>? assessmentAttempts,
+    Map<String, int>? skillScores,
+    Map<String, String>? reflections,
+    Set<String>? completedStepIds,
+    Map<String, int>? currentStepByStage,
+    Set<String>? completedConversationIds,
+    Set<String>? completedGuidedResponseIds,
+  }) => BLevelProgress(
+    version: version,
+    completedStageIds: completedStageIds ?? this.completedStageIds,
+    assessmentScores: assessmentScores ?? this.assessmentScores,
+    assessmentAttempts: assessmentAttempts ?? this.assessmentAttempts,
+    skillScores: skillScores ?? this.skillScores,
+    reflections: reflections ?? this.reflections,
+    completedStepIds: completedStepIds ?? this.completedStepIds,
+    currentStepByStage: currentStepByStage ?? this.currentStepByStage,
+    completedConversationIds:
+        completedConversationIds ?? this.completedConversationIds,
+    completedGuidedResponseIds:
+        completedGuidedResponseIds ?? this.completedGuidedResponseIds,
+  );
 
   bool isUnitComplete({
     required String unitId,
@@ -37,6 +73,10 @@ class BLevelProgress {
     'assessmentAttempts': assessmentAttempts,
     'skillScores': skillScores,
     'reflections': reflections,
+    'completedStepIds': completedStepIds.toList(),
+    'currentStepByStage': currentStepByStage,
+    'completedConversationIds': completedConversationIds.toList(),
+    'completedGuidedResponseIds': completedGuidedResponseIds.toList(),
   };
 
   factory BLevelProgress.fromJson(Map<String, dynamic> json) => BLevelProgress(
@@ -50,6 +90,18 @@ class BLevelProgress {
     reflections: (json['reflections'] as Map<String, dynamic>? ?? const {}).map(
       (key, value) => MapEntry(key, value as String),
     ),
+    completedStepIds: (json['completedStepIds'] as List<dynamic>? ?? const [])
+        .cast<String>()
+        .toSet(),
+    currentStepByStage: _intMap(json['currentStepByStage']),
+    completedConversationIds:
+        (json['completedConversationIds'] as List<dynamic>? ?? const [])
+            .cast<String>()
+            .toSet(),
+    completedGuidedResponseIds:
+        (json['completedGuidedResponseIds'] as List<dynamic>? ?? const [])
+            .cast<String>()
+            .toSet(),
   );
 }
 

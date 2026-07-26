@@ -87,12 +87,11 @@ class BLevelAssessmentEngine {
   }
 
   static String recommendedStageFor(String category) => switch (category) {
-    'vocabulary' || 'feelings' => 'b1-u01-s04',
-    'perfect' => 'b1-u01-s03',
-    'continuous' || 'sequencing' => 'b1-u01-s06',
-    'pastperfect' => 'b1-u01-s09',
+    'vocabulary' => 'b1-u01-s04',
+    'grammar' => 'b1-u01-s03',
+    'conversation' || 'response' => 'b1-u01-s07',
+    'sequencing' => 'b1-u01-s09',
     'problem' => 'b1-u01-s10',
-    'document' => 'b1-u01-s13',
     'reading' || 'organisation' => 'b1-u01-s12',
     _ => 'b1-u01-s17',
   };

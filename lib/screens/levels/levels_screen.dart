@@ -65,6 +65,7 @@ class _LevelsList extends StatelessWidget {
           final unlocked =
               (AppProvider.unlockAllDuringDevelopment &&
                   level.learningMode == LearningMode.foundation) ||
+              (AppProvider.unlockB1DuringDevelopment && level.id == 'B1') ||
               level.requiredPreviousLevelId == null ||
               state.courseProgress.hasPassedFinalExam(
                 level.requiredPreviousLevelId!,

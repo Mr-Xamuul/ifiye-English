@@ -21,8 +21,292 @@ enum BLevelStageType {
 
 enum BLevelCompletionRule { view, exercises, selfMark, assessment }
 
+enum LearningStepType {
+  scene,
+  shortReading,
+  chatConversation,
+  listenFirst,
+  languageNotice,
+  alternativeExpressions,
+  guidedResponse,
+  miniPractice,
+  decision,
+  reflection,
+  checkpoint,
+}
+
+enum LearningStepCompletionRule {
+  view,
+  continueStep,
+  selectResponse,
+  completePractice,
+  selfMark,
+  assessment,
+}
+
+enum ChatAlignment { left, right }
+
+enum GuidedResponseQuality { best, acceptable, unclear, inappropriate }
+
 List<String> _strings(Object? value) =>
     (value as List<dynamic>? ?? const []).cast<String>();
+
+class ChatParticipant {
+  const ChatParticipant({
+    required this.id,
+    required this.name,
+    required this.role,
+    required this.alignment,
+  });
+
+  final String id;
+  final String name;
+  final String role;
+  final ChatAlignment alignment;
+
+  factory ChatParticipant.fromJson(Map<String, dynamic> json) =>
+      ChatParticipant(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        role: json['role'] as String? ?? '',
+        alignment: ChatAlignment.values.byName(
+          json['alignment'] as String? ?? 'left',
+        ),
+      );
+}
+
+class LearningChatMessage {
+  const LearningChatMessage({
+    required this.id,
+    required this.participantId,
+    required this.englishText,
+    required this.somaliTranslation,
+    required this.timestamp,
+    required this.tone,
+    required this.formality,
+    required this.highlightedPhrase,
+    this.ttsEnabled = true,
+  });
+
+  final String id;
+  final String participantId;
+  final String englishText;
+  final String somaliTranslation;
+  final String timestamp;
+  final String tone;
+  final String formality;
+  final String highlightedPhrase;
+  final bool ttsEnabled;
+
+  factory LearningChatMessage.fromJson(Map<String, dynamic> json) =>
+      LearningChatMessage(
+        id: json['id'] as String,
+        participantId: json['participantId'] as String,
+        englishText: json['englishText'] as String,
+        somaliTranslation: json['somaliTranslation'] as String,
+        timestamp: json['timestamp'] as String? ?? '',
+        tone: json['tone'] as String? ?? 'neutral',
+        formality: json['formality'] as String? ?? 'neutral',
+        highlightedPhrase: json['highlightedPhrase'] as String? ?? '',
+        ttsEnabled: json['ttsEnabled'] as bool? ?? true,
+      );
+}
+
+class LearningChat {
+  const LearningChat({
+    required this.id,
+    required this.titleEnglish,
+    required this.titleSomali,
+    required this.contextSomali,
+    required this.participants,
+    required this.messages,
+    required this.comprehensionQuestions,
+    required this.rolePlayPrompt,
+    this.isSupporting = false,
+    this.isGroup = false,
+    this.isSimulator = false,
+    this.listenFirst = false,
+  });
+
+  final String id;
+  final String titleEnglish;
+  final String titleSomali;
+  final String contextSomali;
+  final List<ChatParticipant> participants;
+  final List<LearningChatMessage> messages;
+  final List<String> comprehensionQuestions;
+  final String rolePlayPrompt;
+  final bool isSupporting;
+  final bool isGroup;
+  final bool isSimulator;
+  final bool listenFirst;
+
+  factory LearningChat.fromJson(Map<String, dynamic> json) => LearningChat(
+    id: json['id'] as String,
+    titleEnglish: json['titleEnglish'] as String,
+    titleSomali: json['titleSomali'] as String,
+    contextSomali: json['contextSomali'] as String,
+    participants: (json['participants'] as List<dynamic>)
+        .map((item) => ChatParticipant.fromJson(item as Map<String, dynamic>))
+        .toList(),
+    messages: (json['messages'] as List<dynamic>)
+        .map(
+          (item) => LearningChatMessage.fromJson(item as Map<String, dynamic>),
+        )
+        .toList(),
+    comprehensionQuestions: _strings(json['comprehensionQuestions']),
+    rolePlayPrompt: json['rolePlayPrompt'] as String? ?? '',
+    isSupporting: json['isSupporting'] as bool? ?? false,
+    isGroup: json['isGroup'] as bool? ?? false,
+    isSimulator: json['isSimulator'] as bool? ?? false,
+    listenFirst: json['listenFirst'] as bool? ?? false,
+  );
+}
+
+class AlternativeExpression {
+  const AlternativeExpression({
+    required this.englishText,
+    required this.somaliMeaning,
+    required this.tone,
+    required this.formality,
+    required this.naturalReply,
+    required this.usageNoteSomali,
+  });
+
+  final String englishText;
+  final String somaliMeaning;
+  final String tone;
+  final String formality;
+  final String naturalReply;
+  final String usageNoteSomali;
+
+  factory AlternativeExpression.fromJson(Map<String, dynamic> json) =>
+      AlternativeExpression(
+        englishText: json['englishText'] as String,
+        somaliMeaning: json['somaliMeaning'] as String,
+        tone: json['tone'] as String? ?? 'neutral',
+        formality: json['formality'] as String? ?? 'neutral',
+        naturalReply: json['naturalReply'] as String? ?? '',
+        usageNoteSomali: json['usageNoteSomali'] as String? ?? '',
+      );
+}
+
+class AlternativeExpressionGroup {
+  const AlternativeExpressionGroup({
+    required this.id,
+    required this.titleEnglish,
+    required this.titleSomali,
+    required this.expressions,
+  });
+
+  final String id;
+  final String titleEnglish;
+  final String titleSomali;
+  final List<AlternativeExpression> expressions;
+
+  factory AlternativeExpressionGroup.fromJson(Map<String, dynamic> json) =>
+      AlternativeExpressionGroup(
+        id: json['id'] as String,
+        titleEnglish: json['titleEnglish'] as String,
+        titleSomali: json['titleSomali'] as String,
+        expressions: (json['expressions'] as List<dynamic>)
+            .map(
+              (item) =>
+                  AlternativeExpression.fromJson(item as Map<String, dynamic>),
+            )
+            .toList(),
+      );
+}
+
+class GuidedResponseOption {
+  const GuidedResponseOption({
+    required this.text,
+    required this.quality,
+    required this.feedbackSomali,
+  });
+
+  final String text;
+  final GuidedResponseQuality quality;
+  final String feedbackSomali;
+
+  factory GuidedResponseOption.fromJson(Map<String, dynamic> json) =>
+      GuidedResponseOption(
+        text: json['text'] as String,
+        quality: GuidedResponseQuality.values.byName(json['quality'] as String),
+        feedbackSomali: json['feedbackSomali'] as String,
+      );
+}
+
+class LearningStep {
+  const LearningStep({
+    required this.id,
+    required this.stageId,
+    required this.order,
+    required this.type,
+    required this.englishTitle,
+    required this.somaliTitle,
+    required this.instructionSomali,
+    required this.content,
+    required this.isRequired,
+    required this.estimatedMinutes,
+    required this.completionRule,
+    required this.ttsEnabled,
+    required this.nextStepId,
+    this.chatId,
+    this.alternativeGroupId,
+    this.guidedPrompt,
+    this.guidedResponses = const [],
+    this.exercises = const [],
+  });
+
+  final String id;
+  final String stageId;
+  final int order;
+  final LearningStepType type;
+  final String englishTitle;
+  final String somaliTitle;
+  final String instructionSomali;
+  final List<String> content;
+  final bool isRequired;
+  final int estimatedMinutes;
+  final LearningStepCompletionRule completionRule;
+  final bool ttsEnabled;
+  final String? nextStepId;
+  final String? chatId;
+  final String? alternativeGroupId;
+  final String? guidedPrompt;
+  final List<GuidedResponseOption> guidedResponses;
+  final List<PracticeExercise> exercises;
+
+  factory LearningStep.fromJson(Map<String, dynamic> json) => LearningStep(
+    id: json['id'] as String,
+    stageId: json['stageId'] as String,
+    order: json['order'] as int,
+    type: LearningStepType.values.byName(json['type'] as String),
+    englishTitle: json['englishTitle'] as String,
+    somaliTitle: json['somaliTitle'] as String,
+    instructionSomali: json['instructionSomali'] as String,
+    content: _strings(json['content']),
+    isRequired: json['isRequired'] as bool? ?? true,
+    estimatedMinutes: json['estimatedMinutes'] as int? ?? 2,
+    completionRule: LearningStepCompletionRule.values.byName(
+      json['completionRule'] as String? ?? 'continueStep',
+    ),
+    ttsEnabled: json['ttsEnabled'] as bool? ?? false,
+    nextStepId: json['nextStepId'] as String?,
+    chatId: json['chatId'] as String?,
+    alternativeGroupId: json['alternativeGroupId'] as String?,
+    guidedPrompt: json['guidedPrompt'] as String?,
+    guidedResponses: (json['guidedResponses'] as List<dynamic>? ?? const [])
+        .map(
+          (item) => GuidedResponseOption.fromJson(item as Map<String, dynamic>),
+        )
+        .toList(),
+    exercises: (json['exercises'] as List<dynamic>? ?? const [])
+        .map((item) => PracticeExercise.fromJson(item as Map<String, dynamic>))
+        .toList(),
+  );
+}
 
 class BLevelVocabularyEntry {
   const BLevelVocabularyEntry({
@@ -140,6 +424,7 @@ class BLevelStage {
     this.modelAnswer,
     this.checklist = const [],
     this.decisions = const [],
+    this.learningSteps = const [],
   });
 
   final String id;
@@ -166,6 +451,7 @@ class BLevelStage {
   final String? modelAnswer;
   final List<String> checklist;
   final List<BLevelDecision> decisions;
+  final List<LearningStep> learningSteps;
 
   factory BLevelStage.fromJson(Map<String, dynamic> json) => BLevelStage(
     id: json['id'] as String,
@@ -197,6 +483,9 @@ class BLevelStage {
     checklist: _strings(json['checklist']),
     decisions: (json['decisions'] as List<dynamic>? ?? const [])
         .map((item) => BLevelDecision.fromJson(item as Map<String, dynamic>))
+        .toList(),
+    learningSteps: (json['learningSteps'] as List<dynamic>? ?? const [])
+        .map((item) => LearningStep.fromJson(item as Map<String, dynamic>))
         .toList(),
   );
 }
@@ -244,6 +533,8 @@ class BLevelUnit {
     required this.stages,
     required this.vocabulary,
     required this.assessment,
+    this.chats = const [],
+    this.alternativeExpressionGroups = const [],
     this.skillWeights = const {},
   });
 
@@ -260,6 +551,8 @@ class BLevelUnit {
   final List<BLevelStage> stages;
   final List<BLevelVocabularyEntry> vocabulary;
   final BLevelAssessment assessment;
+  final List<LearningChat> chats;
+  final List<AlternativeExpressionGroup> alternativeExpressionGroups;
   final Map<String, int> skillWeights;
 
   factory BLevelUnit.fromJson(Map<String, dynamic> json) => BLevelUnit(
@@ -285,6 +578,17 @@ class BLevelUnit {
     assessment: BLevelAssessment.fromJson(
       json['assessment'] as Map<String, dynamic>,
     ),
+    chats: (json['chats'] as List<dynamic>? ?? const [])
+        .map((item) => LearningChat.fromJson(item as Map<String, dynamic>))
+        .toList(),
+    alternativeExpressionGroups:
+        (json['alternativeExpressionGroups'] as List<dynamic>? ?? const [])
+            .map(
+              (item) => AlternativeExpressionGroup.fromJson(
+                item as Map<String, dynamic>,
+              ),
+            )
+            .toList(),
     skillWeights: (json['skillWeights'] as Map<String, dynamic>? ?? const {})
         .map((key, value) => MapEntry(key, value as int)),
   );

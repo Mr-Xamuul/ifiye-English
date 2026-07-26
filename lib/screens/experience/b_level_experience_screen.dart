@@ -12,6 +12,7 @@ import '../../models/models.dart';
 import '../../providers/app_provider.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/english_speech_button.dart';
+import '../../widgets/learning_chat_conversation.dart';
 
 class BLevelExperienceScreen extends StatefulWidget {
   const BLevelExperienceScreen({required this.level, this.unit, super.key});
@@ -57,7 +58,9 @@ class _ExperienceOverview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppProvider>();
-    final levelUnlocked = state.courseProgress.hasPassedFinalExam('A2');
+    final levelUnlocked =
+        AppProvider.unlockB1DuringDevelopment ||
+        state.courseProgress.hasPassedFinalExam('A2');
     if (!levelUnlocked) {
       return const EmptyState(
         icon: Icons.lock_outline,
@@ -266,6 +269,358 @@ class _ExperienceStageScreen extends StatefulWidget {
 }
 
 class _ExperienceStageScreenState extends State<_ExperienceStageScreen> {
+  final TextToSpeechService _tts = TextToSpeechService();
+  final Map<String, String> _answers = {};
+  String? _guidedAnswer;
+  late int _stepIndex;
+
+  List<LearningStep> get _steps => widget.stage.learningSteps;
+  LearningStep get _step => _steps[_stepIndex];
+
+  @override
+  void initState() {
+    super.initState();
+    final stored = context
+        .read<AppProvider>()
+        .bLevelProgress
+        .currentStepByStage[widget.stage.id];
+    _stepIndex = (stored ?? 0).clamp(0, max(0, _steps.length - 1));
+  }
+
+  @override
+  void dispose() {
+    _tts.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_steps.isEmpty) {
+      return _LegacyExperienceStageScreen(
+        unit: widget.unit,
+        stage: widget.stage,
+      );
+    }
+    final progress = (_stepIndex + 1) / _steps.length;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Stage ${widget.stage.order}'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(4),
+          child: LinearProgressIndicator(value: progress, minHeight: 4),
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Step ${_stepIndex + 1} of ${_steps.length}',
+                      key: const ValueKey('learning-step-progress'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _step.englishTitle,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      _step.somaliTitle,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(_step.instructionSomali),
+                    const SizedBox(height: 14),
+                    _stepContent(_step),
+                  ],
+                ),
+              ),
+            ),
+            Material(
+              elevation: 8,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                child: Row(
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _stepIndex == 0 ? null : _previous,
+                      icon: const Icon(Icons.arrow_back),
+                      label: const Text('Previous'),
+                    ),
+                    const Spacer(),
+                    FilledButton.icon(
+                      key: const ValueKey('continue-learning-step'),
+                      onPressed: _canContinue ? _continue : null,
+                      icon: Icon(
+                        _stepIndex == _steps.length - 1
+                            ? Icons.task_alt
+                            : Icons.arrow_forward,
+                      ),
+                      label: Text(
+                        _stepIndex == _steps.length - 1
+                            ? 'Dhammaystir'
+                            : 'Continue',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  bool get _canContinue {
+    if (_step.completionRule == LearningStepCompletionRule.selectResponse) {
+      return _guidedAnswer != null;
+    }
+    if (_step.completionRule == LearningStepCompletionRule.completePractice) {
+      return _step.exercises.every((item) => _answers.containsKey(item.id));
+    }
+    return true;
+  }
+
+  Widget _stepContent(LearningStep step) {
+    final children = <Widget>[];
+    if (step.chatId != null) {
+      final chat = widget.unit.chats.firstWhere(
+        (item) => item.id == step.chatId,
+      );
+      children.add(
+        LearningChatConversation(
+          chat: chat,
+          tts: _tts,
+          forceListenFirst: step.type == LearningStepType.listenFirst,
+        ),
+      );
+    }
+    for (final block in step.content) {
+      children.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: AppCard(
+            child: SelectableText(block, style: const TextStyle(height: 1.55)),
+          ),
+        ),
+      );
+    }
+    if (step.alternativeGroupId != null) {
+      final group = widget.unit.alternativeExpressionGroups.firstWhere(
+        (item) => item.id == step.alternativeGroupId,
+      );
+      children.add(_AlternativeExpressions(group: group, tts: _tts));
+    }
+    if (step.guidedResponses.isNotEmpty) {
+      children.add(_guidedResponse(step));
+    }
+    children.addAll(step.exercises.map(_exerciseCard));
+    if (step.type == LearningStepType.reflection) {
+      children.add(
+        const AppCard(
+          child: Text(
+            'Dooro weedh aad si dabiici ah u isticmaali lahayd. Saaxiib iyo tababare ma isku qaab ayaad ula hadli lahayd?',
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+  }
+
+  Widget _guidedResponse(LearningStep step) => AppCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          step.guidedPrompt ?? 'What should Samira reply?',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        ...step.guidedResponses.map(
+          (option) => _ChoiceTile(
+            text: option.text,
+            selected: _guidedAnswer == option.text,
+            onTap: () => setState(() => _guidedAnswer = option.text),
+          ),
+        ),
+        if (_guidedAnswer != null)
+          Text(
+            step.guidedResponses
+                .firstWhere((item) => item.text == _guidedAnswer)
+                .feedbackSomali,
+          ),
+      ],
+    ),
+  );
+
+  Widget _exerciseCard(PracticeExercise exercise) => AppCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          exercise.question,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        ...exercise.options.map(
+          (option) => _ChoiceTile(
+            text: option,
+            selected: _answers[exercise.id] == option,
+            onTap: () => setState(() => _answers[exercise.id] = option),
+          ),
+        ),
+        if (_answers.containsKey(exercise.id))
+          Text(
+            _answers[exercise.id] == exercise.correctAnswer
+                ? 'Sax. ${exercise.explanationSomali}'
+                : 'Dib u eeg. ${exercise.explanationSomali}',
+          ),
+      ],
+    ),
+  );
+
+  Future<void> _previous() async {
+    final nextIndex = _stepIndex - 1;
+    setState(() {
+      _stepIndex = nextIndex;
+      _guidedAnswer = null;
+    });
+    await context.read<AppProvider>().setBLevelCurrentStep(
+      widget.stage.id,
+      nextIndex,
+    );
+  }
+
+  Future<void> _continue() async {
+    final step = _step;
+    final last = _stepIndex == _steps.length - 1;
+    await context.read<AppProvider>().completeBLevelStep(
+      stageId: widget.stage.id,
+      stepId: step.id,
+      nextStepIndex: last ? _stepIndex : _stepIndex + 1,
+      conversationId: step.chatId,
+      guidedResponseCompleted:
+          step.completionRule == LearningStepCompletionRule.selectResponse,
+    );
+    if (!mounted) return;
+    if (last) {
+      final requiredIds = _steps
+          .where((item) => item.isRequired)
+          .map((item) => item.id);
+      final progress = context.read<AppProvider>().bLevelProgress;
+      if (!progress.areRequiredStepsComplete(requiredIds)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Dhammaystir tallaabooyinka required.')),
+        );
+        return;
+      }
+      if (widget.stage.type == BLevelStageType.unitAssessment ||
+          widget.stage.completionRule == BLevelCompletionRule.assessment) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => _BLevelAssessmentScreen(
+              unit: widget.unit,
+              assessmentStageId: widget.stage.id,
+            ),
+          ),
+        );
+        return;
+      }
+      await context.read<AppProvider>().completeBLevelStage(widget.stage.id);
+      if (mounted) Navigator.pop(context);
+      return;
+    }
+    setState(() {
+      _stepIndex++;
+      _guidedAnswer = null;
+    });
+  }
+}
+
+class _AlternativeExpressions extends StatelessWidget {
+  const _AlternativeExpressions({required this.group, required this.tts});
+
+  final AlternativeExpressionGroup group;
+  final TextToSpeechService tts;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        'Siyaabo kale oo loo dhihi karo',
+        style: Theme.of(
+          context,
+        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+      ),
+      Text(group.titleSomali),
+      const SizedBox(height: 8),
+      ...group.expressions.map(
+        (item) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.englishText,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    EnglishSpeechButton(
+                      service: tts,
+                      text: item.englishText,
+                      compact: true,
+                    ),
+                  ],
+                ),
+                Text(item.somaliMeaning),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    Chip(label: Text(item.tone)),
+                    Chip(label: Text(item.formality)),
+                  ],
+                ),
+                Text('Natural reply: ${item.naturalReply}'),
+                Text(item.usageNoteSomali),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _LegacyExperienceStageScreen extends StatefulWidget {
+  const _LegacyExperienceStageScreen({required this.unit, required this.stage});
+
+  final BLevelUnit unit;
+  final BLevelStage stage;
+
+  @override
+  State<_LegacyExperienceStageScreen> createState() =>
+      _LegacyExperienceStageScreenState();
+}
+
+class _LegacyExperienceStageScreenState
+    extends State<_LegacyExperienceStageScreen> {
   final TextToSpeechService _tts = TextToSpeechService();
   bool _transcriptVisible = false;
   final Map<String, String> _answers = {};

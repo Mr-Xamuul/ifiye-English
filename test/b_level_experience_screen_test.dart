@@ -43,7 +43,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
-  testWidgets('B1 Experience Mode remains locked before A2 pass', (
+  testWidgets('B1 Experience Mode is temporarily open for development', (
     tester,
   ) async {
     final provider = await providerWith(const CourseProgress());
@@ -56,10 +56,8 @@ void main() {
       ),
     );
     await loadContent(tester);
-    expect(
-      find.text('Gudub A2 Final Exam si B1 Habka Khibradda uu u furmo.'),
-      findsOneWidget,
-    );
+    expect(find.text('Save the Presentation'), findsOneWidget);
+    expect(find.text('Bilow hawlgalka'), findsOneWidget);
   });
 
   testWidgets('B1 uses Experience overview after A2 pass on small screen', (
@@ -87,7 +85,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('first stage opens and can be completed persistently', (
+  testWidgets('learning step next, previous and persistence work', (
     tester,
   ) async {
     final provider = await providerWith(
@@ -104,8 +102,26 @@ void main() {
     await loadContent(tester);
     await tester.tap(find.text('Bilow hawlgalka'));
     await tester.pumpAndSettle();
-    expect(find.text('Your Mission: Save the Presentation'), findsOneWidget);
-    await provider.completeBLevelStage('b1-u01-s01');
-    expect(provider.bLevelProgress.completedStageIds, contains('b1-u01-s01'));
+    expect(find.text('Step 1 of 4'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('continue-learning-step')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('continue-learning-step')));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 2 of 4'), findsOneWidget);
+    expect(
+      provider.bLevelProgress.completedStepIds,
+      contains('b1-u01-s01-step-01'),
+    );
+    expect(provider.bLevelProgress.currentStepByStage['b1-u01-s01'], 1);
+
+    await tester.tap(find.text('Previous'));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 1 of 4'), findsOneWidget);
+    expect(
+      provider.bLevelProgress.completedStepIds,
+      contains('b1-u01-s01-step-01'),
+    );
   });
 }
