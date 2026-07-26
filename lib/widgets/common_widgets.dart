@@ -40,11 +40,13 @@ class EmptyState extends StatelessWidget {
 }
 
 class AppCard extends StatelessWidget {
-  const AppCard({required this.child, this.onTap, super.key});
+  const AppCard({required this.child, this.onTap, this.color, super.key});
   final Widget child;
   final VoidCallback? onTap;
+  final Color? color;
   @override
   Widget build(BuildContext context) => Card(
+    color: color,
     child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),

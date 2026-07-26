@@ -6,6 +6,7 @@ import '../../models/content/content_models.dart';
 import '../../providers/app_provider.dart';
 import '../../widgets/common_widgets.dart';
 import '../lessons/lessons_screen.dart';
+import '../experience/b_level_experience_screen.dart';
 
 class LevelsScreen extends StatefulWidget {
   const LevelsScreen({super.key});
@@ -62,7 +63,8 @@ class _LevelsList extends StatelessWidget {
         const SizedBox(height: 14),
         ...levels.map((level) {
           final unlocked =
-              (AppProvider.unlockAllDuringDevelopment && level.id != 'B1') ||
+              (AppProvider.unlockAllDuringDevelopment &&
+                  level.learningMode == LearningMode.foundation) ||
               level.requiredPreviousLevelId == null ||
               state.courseProgress.hasPassedFinalExam(
                 level.requiredPreviousLevelId!,
@@ -81,25 +83,18 @@ class _LevelsList extends StatelessWidget {
           return AppCard(
             onTap: unlocked
                 ? () {
-                    if (level.id == 'A1' || level.id == 'A2') {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => LessonsScreen(
-                            showBack: true,
-                            level: level.id == 'A2' ? level : null,
-                          ),
-                        ),
-                      );
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Content-ka heerkan waxaa lagu dari doonaa marka A1 la dhammaystiro.',
-                          ),
-                        ),
-                      );
-                    }
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            level.learningMode == LearningMode.experience
+                            ? BLevelExperienceScreen(level: level)
+                            : LessonsScreen(
+                                showBack: true,
+                                level: level.id == 'A1' ? null : level,
+                              ),
+                      ),
+                    );
                   }
                 : () => ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(

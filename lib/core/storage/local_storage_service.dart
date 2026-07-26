@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/content/course_progress.dart';
+import '../../models/content/b_level_progress.dart';
 import '../../models/content/final_exam_models.dart';
 
 class LocalStorageService {
@@ -41,6 +42,20 @@ class LocalStorageService {
 
   Future<void> saveCourseProgress(CourseProgress progress) =>
       _prefs.setString('courseProgress', jsonEncode(progress.toJson()));
+  BLevelProgress get bLevelProgress {
+    final source = _prefs.getString('bLevelProgress');
+    if (source == null) return const BLevelProgress();
+    try {
+      return BLevelProgress.fromJson(
+        jsonDecode(source) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return const BLevelProgress();
+    }
+  }
+
+  Future<void> saveBLevelProgress(BLevelProgress progress) =>
+      _prefs.setString('bLevelProgress', jsonEncode(progress.toJson()));
   FinalExamProgress get finalExamProgress {
     return finalExamProgressFor('A1');
   }
@@ -76,6 +91,7 @@ class LocalStorageService {
       'courseProgress',
       'a1FinalExamProgress',
       'a2FinalExamProgress',
+      'bLevelProgress',
     ]) {
       await _prefs.remove(key);
     }

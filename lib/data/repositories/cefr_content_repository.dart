@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../../models/content/content_models.dart';
+import '../../models/content/b_level_models.dart';
 import '../../models/content/final_exam_models.dart';
 
 class ContentLoadException implements Exception {
@@ -82,6 +83,17 @@ class CefrContentRepository {
       return FinalExamContent.fromJson(await _readMap(path));
     } catch (error) {
       throw ContentLoadException('Final exam file-ka $path ma saxna.', error);
+    }
+  }
+
+  Future<BLevelUnit> loadBLevelUnit(String path) async {
+    try {
+      return BLevelUnit.fromJson(await _readMap(path));
+    } catch (error) {
+      throw ContentLoadException(
+        'B-level experience file-ka $path ma saxna.',
+        error,
+      );
     }
   }
 

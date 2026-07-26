@@ -23,6 +23,8 @@ enum ExerciseType {
   trueFalse,
 }
 
+enum LearningMode { foundation, experience }
+
 T _enumByName<T extends Enum>(List<T> values, String value) =>
     values.firstWhere((item) => item.name == value);
 
@@ -302,6 +304,7 @@ class CourseLevel {
     required this.requiredPreviousLevelId,
     required this.unitFiles,
     required this.finalExamFile,
+    this.learningMode = LearningMode.foundation,
   });
 
   final String id;
@@ -311,6 +314,7 @@ class CourseLevel {
   final String? requiredPreviousLevelId;
   final List<String> unitFiles;
   final String finalExamFile;
+  final LearningMode learningMode;
 
   factory CourseLevel.fromJson(Map<String, dynamic> json) => CourseLevel(
     id: json['id'] as String,
@@ -320,6 +324,10 @@ class CourseLevel {
     requiredPreviousLevelId: json['requiredPreviousLevelId'] as String?,
     unitFiles: _strings(json['unitFiles']),
     finalExamFile: json['finalExamFile'] as String,
+    learningMode: _enumByName(
+      LearningMode.values,
+      json['learningMode'] as String? ?? LearningMode.foundation.name,
+    ),
   );
 }
 
