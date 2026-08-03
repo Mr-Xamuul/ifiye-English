@@ -75,9 +75,15 @@ class _LessonsScreenState extends State<LessonsScreen> {
           );
         }
         final units = snapshot.data!;
+        if (units.isEmpty) {
+          return const EmptyState(
+            icon: Icons.upcoming_outlined,
+            message: 'Casharrada heerkan dhowaan ayaa la soo gelin doonaa.',
+          );
+        }
         return Column(
           children: [
-            if (widget.level?.id == 'A2')
+            if (widget.level != null && widget.level!.id != 'A1')
               _A2UnitSelector(
                 selectedUnit: _selectedUnit,
                 availableUnits: units,

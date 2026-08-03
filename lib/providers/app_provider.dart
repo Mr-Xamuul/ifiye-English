@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../core/storage/local_storage_service.dart';
 import '../models/content/course_progress.dart';
-import '../models/content/b_level_progress.dart';
 import '../models/content/final_exam_models.dart';
 import '../models/models.dart';
 
@@ -11,10 +10,8 @@ class AppProvider extends ChangeNotifier {
 
   // Keeps every available lesson and assessment open for curriculum testing.
   // Set this to false before publishing the production progression rules.
-  static const unlockAllDuringDevelopment = true;
+  static const unlockAllDuringDevelopment = false;
   static const unlockA1DuringDevelopment = unlockAllDuringDevelopment;
-  // Temporary while the B1 curriculum is being built and manually tested.
-  static const unlockB1DuringDevelopment = true;
 
   final LocalStorageService _storage;
   bool initialized = false, splashFinished = false, onboardingComplete = false;
@@ -22,7 +19,6 @@ class AppProvider extends ChangeNotifier {
   List<SavedItem> savedItems = [];
   List<int> examScores = [];
   CourseProgress courseProgress = const CourseProgress();
-  BLevelProgress bLevelProgress = const BLevelProgress();
   FinalExamProgress finalExamProgress = const FinalExamProgress();
   FinalExamProgress a2FinalExamProgress = const FinalExamProgress();
 
@@ -32,7 +28,6 @@ class AppProvider extends ChangeNotifier {
     examScores = _storage.examScores;
     dailyGoal = _storage.dailyGoal;
     courseProgress = _storage.courseProgress;
-    bLevelProgress = _storage.bLevelProgress;
     finalExamProgress = _storage.finalExamProgress;
     a2FinalExamProgress = _storage.finalExamProgressFor('A2');
     initialized = true;
@@ -53,13 +48,20 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool isLevelUnlocked(String levelId) => switch (levelId.toUpperCase()) {
+    'A1' => true,
+    'A2' => courseProgress.hasPassedFinalExam('A1'),
+    _ => false,
+  };
+
   bool isCourseLessonUnlocked(
     String? previousLessonId, {
     String levelId = 'A1',
   }) =>
       unlockAllDuringDevelopment ||
-      previousLessonId == null ||
-      courseProgress.completedLessonIds.contains(previousLessonId);
+      (isLevelUnlocked(levelId) &&
+          (previousLessonId == null ||
+              courseProgress.completedLessonIds.contains(previousLessonId)));
 
   Future<void> completeCourseLesson(String lessonId) async {
     courseProgress = CourseProgress(
@@ -90,87 +92,6 @@ class AppProvider extends ChangeNotifier {
   }
 
   bool hasPassedUnit(String unitId) => courseProgress.hasPassedUnitQuiz(unitId);
-
-  bool isBLevelStageUnlocked(
-    String? previousStageId, {
-    required bool levelUnlocked,
-  }) =>
-      unlockB1DuringDevelopment ||
-      (levelUnlocked &&
-          (previousStageId == null ||
-              bLevelProgress.completedStageIds.contains(previousStageId)));
-
-  Future<void> completeBLevelStage(String stageId) async {
-    bLevelProgress = bLevelProgress.copyWith(
-      completedStageIds: {...bLevelProgress.completedStageIds, stageId},
-    );
-    await _storage.saveBLevelProgress(bLevelProgress);
-    notifyListeners();
-  }
-
-  Future<void> completeBLevelStep({
-    required String stageId,
-    required String stepId,
-    required int nextStepIndex,
-    String? conversationId,
-    bool guidedResponseCompleted = false,
-  }) async {
-    bLevelProgress = bLevelProgress.copyWith(
-      completedStepIds: {...bLevelProgress.completedStepIds, stepId},
-      currentStepByStage: {
-        ...bLevelProgress.currentStepByStage,
-        stageId: nextStepIndex,
-      },
-      completedConversationIds: conversationId == null
-          ? bLevelProgress.completedConversationIds
-          : {...bLevelProgress.completedConversationIds, conversationId},
-      completedGuidedResponseIds: guidedResponseCompleted
-          ? {...bLevelProgress.completedGuidedResponseIds, stepId}
-          : bLevelProgress.completedGuidedResponseIds,
-    );
-    await _storage.saveBLevelProgress(bLevelProgress);
-    notifyListeners();
-  }
-
-  Future<void> setBLevelCurrentStep(String stageId, int stepIndex) async {
-    bLevelProgress = bLevelProgress.copyWith(
-      currentStepByStage: {
-        ...bLevelProgress.currentStepByStage,
-        stageId: stepIndex,
-      },
-    );
-    await _storage.saveBLevelProgress(bLevelProgress);
-    notifyListeners();
-  }
-
-  Future<void> saveBLevelReflection(String key, String value) async {
-    bLevelProgress = bLevelProgress.copyWith(
-      reflections: {...bLevelProgress.reflections, key: value},
-    );
-    await _storage.saveBLevelProgress(bLevelProgress);
-    notifyListeners();
-  }
-
-  Future<void> recordBLevelAssessment(
-    String unitId,
-    int score,
-    Map<String, int> skillScores,
-  ) async {
-    final previous = bLevelProgress.assessmentScores[unitId] ?? 0;
-    bLevelProgress = bLevelProgress.copyWith(
-      assessmentScores: {
-        ...bLevelProgress.assessmentScores,
-        unitId: score > previous ? score : previous,
-      },
-      assessmentAttempts: {
-        ...bLevelProgress.assessmentAttempts,
-        unitId: (bLevelProgress.assessmentAttempts[unitId] ?? 0) + 1,
-      },
-      skillScores: {...bLevelProgress.skillScores, ...skillScores},
-    );
-    await _storage.saveBLevelProgress(bLevelProgress);
-    notifyListeners();
-  }
 
   static const finalReviewCompletionId = 'a1-final-review-completed';
 
@@ -350,7 +271,6 @@ class AppProvider extends ChangeNotifier {
     savedItems.clear();
     examScores.clear();
     courseProgress = const CourseProgress();
-    bLevelProgress = const BLevelProgress();
     finalExamProgress = const FinalExamProgress();
     a2FinalExamProgress = const FinalExamProgress();
     dailyGoal = 10;

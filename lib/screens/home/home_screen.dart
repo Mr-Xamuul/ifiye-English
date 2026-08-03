@@ -130,7 +130,7 @@ class _Dashboard extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         Card(
-          color: Theme.of(context).colorScheme.primary,
+          color: const Color(0xFF111A2E),
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(

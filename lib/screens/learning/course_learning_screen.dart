@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/theme.dart';
 import '../../core/services/text_to_speech_service.dart';
 import '../../models/content/content_models.dart';
 import '../../models/models.dart';
 import '../../providers/app_provider.dart';
 import '../../widgets/english_speech_button.dart';
+import '../../widgets/cyber_quiz_widgets.dart';
 
 class CourseLearningScreen extends StatefulWidget {
   const CourseLearningScreen({required this.lesson, super.key});
@@ -545,7 +547,7 @@ class _CourseLearningScreenState extends State<CourseLearningScreen>
               decoration: BoxDecoration(
                 color: alternate
                     ? Theme.of(context).colorScheme.primaryContainer
-                    : Colors.grey.shade100,
+                    : Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
@@ -590,17 +592,16 @@ class _CourseLearningScreenState extends State<CourseLearningScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            item.question,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              height: 1.3,
+          CyberHudQuestionPanel(
+            label: 'LAYLI ${index + 1} // ${_exerciseLabel(item.type)}',
+            child: Text(
+              item.question,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: const Color(0xFFF5F8FF),
+                fontWeight: FontWeight.w900,
+                height: 1.3,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _exerciseLabel(item.type),
-            style: const TextStyle(color: Colors.grey),
           ),
           const SizedBox(height: 20),
           if (isPrompt)
@@ -613,45 +614,36 @@ class _CourseLearningScreenState extends State<CourseLearningScreen>
               ),
             )
           else
-            ...item.options.map((option) {
-              final isSelected = selected == option;
-              final isCorrectOption = answered && option == item.correctAnswer;
-              final color = isCorrectOption
-                  ? Colors.green
-                  : (isSelected && !correct ? Colors.red : null);
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    alignment: Alignment.centerLeft,
-                    minimumSize: const Size(0, 54),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    backgroundColor: color?.withValues(alpha: .08),
-                    side: BorderSide(color: color ?? Colors.grey.shade300),
-                  ),
-                  onPressed: answered
-                      ? null
-                      : () => setState(() => _answers[item.id] = option),
-                  child: Row(
-                    children: [
-                      Icon(
-                        isCorrectOption
-                            ? Icons.check_circle
-                            : (isSelected && !correct
-                                  ? Icons.cancel
-                                  : Icons.radio_button_unchecked),
-                        color: color,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(child: Text(option)),
-                    ],
-                  ),
-                ),
-              );
-            }),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: item.options.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 1.85,
+              ),
+              itemBuilder: (context, optionIndex) {
+                final option = item.options[optionIndex];
+                final isSelected = selected == option;
+                final isCorrectOption =
+                    answered && option == item.correctAnswer;
+                final color = isCorrectOption
+                    ? AppTheme.primary
+                    : (isSelected && !correct
+                          ? const Color(0xFFFF5577)
+                          : AppTheme.secondary);
+                return CyberHudOptionButton(
+                  letter: String.fromCharCode(65 + optionIndex),
+                  label: option,
+                  accent: color,
+                  selected: isSelected,
+                  enabled: !answered,
+                  onPressed: () => setState(() => _answers[item.id] = option),
+                );
+              },
+            ),
           if (answered) ...[
             const SizedBox(height: 8),
             _SoftPanel(

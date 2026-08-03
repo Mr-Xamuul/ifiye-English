@@ -5,26 +5,34 @@ class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
   Widget build(BuildContext context) => const Scaffold(
-    backgroundColor: AppTheme.primary,
+    backgroundColor: AppTheme.background,
     body: SafeArea(
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircleAvatar(
-              radius: 42,
-              backgroundColor: Colors.white,
-              child: Icon(
-                Icons.school_rounded,
-                color: AppTheme.primary,
-                size: 45,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppTheme.surface,
+                border: Border.fromBorderSide(
+                  BorderSide(color: AppTheme.secondary, width: 2),
+                ),
+              ),
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: Icon(
+                  Icons.school_rounded,
+                  color: AppTheme.primary,
+                  size: 45,
+                ),
               ),
             ),
             SizedBox(height: 22),
             Text(
               'ifiye English',
               style: TextStyle(
-                color: Colors.white,
+                color: AppTheme.primary,
                 fontSize: 30,
                 fontWeight: FontWeight.bold,
               ),
@@ -32,10 +40,10 @@ class SplashScreen extends StatelessWidget {
             SizedBox(height: 8),
             Text(
               'English ku baro Af-Soomaali',
-              style: TextStyle(color: Colors.white70, fontSize: 16),
+              style: TextStyle(color: Color(0xFFAAB5CC), fontSize: 16),
             ),
             SizedBox(height: 36),
-            CircularProgressIndicator(color: Colors.white),
+            CircularProgressIndicator(color: AppTheme.secondary),
           ],
         ),
       ),

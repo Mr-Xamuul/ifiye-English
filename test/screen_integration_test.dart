@@ -4,6 +4,7 @@ import 'package:ifiye_english/core/storage/local_storage_service.dart';
 import 'package:ifiye_english/providers/app_provider.dart';
 import 'package:ifiye_english/screens/home/home_screen.dart';
 import 'package:ifiye_english/screens/lessons/lessons_screen.dart';
+import 'package:ifiye_english/screens/levels/levels_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -225,5 +226,46 @@ void main() {
     expect(find.text('A1 Final Level Exam'), findsWidgets);
     expect(find.text('80'), findsOneWidget);
     expect(find.text('75%'), findsOneWidget);
+  });
+
+  testWidgets('LevelsScreen navigation and empty level state tests', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = await LocalStorageService.create();
+    final state = AppProvider(storage);
+
+    // Build the LevelsScreen wrapped with all necessary providers
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: state,
+        child: const MaterialApp(home: Scaffold(body: LevelsScreen())),
+      ),
+    );
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+
+    // Verify levels screen lists the levels
+    expect(find.text('Heerarka CEFR'), findsOneWidget);
+    expect(find.text('A1'), findsOneWidget);
+    expect(find.text('A2'), findsOneWidget);
+    expect(find.text('B1'), findsOneWidget);
+    expect(find.text('B2'), findsOneWidget);
+    expect(find.text('C1'), findsOneWidget);
+    expect(find.text('C2'), findsOneWidget);
+    expect(find.text('V2 • Xiran'), findsNWidgets(4));
+
+    // B1 remains visible, but V1 must never open its unfinished content.
+    await tester.tap(find.text('B1'));
+    await tester.pump();
+    expect(
+      find.text(
+        'B1 waa xiran yahay. Waxaa la fasixi doonaa marka Ifiye English V2 soo baxo.',
+      ),
+      findsOneWidget,
+    );
   });
 }

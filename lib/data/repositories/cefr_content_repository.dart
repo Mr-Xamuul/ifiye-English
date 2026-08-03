@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../../models/content/content_models.dart';
-import '../../models/content/b_level_models.dart';
 import '../../models/content/final_exam_models.dart';
 
 class ContentLoadException implements Exception {
@@ -25,7 +24,22 @@ class CefrContentRepository {
     try {
       final catalog = await _readMap(catalogPath);
       final files = (catalog['levelFiles'] as List<dynamic>).cast<String>();
-      return Future.wait(files.map(loadLevel));
+      final levels = <CourseLevel>[];
+      Object? firstError;
+      for (final path in files) {
+        try {
+          levels.add(await loadLevel(path));
+        } catch (error) {
+          firstError ??= error;
+        }
+      }
+      if (levels.isEmpty) {
+        throw ContentLoadException(
+          'Wax level CEFR ah lama akhrin karin.',
+          firstError,
+        );
+      }
+      return levels;
     } catch (error) {
       if (error is ContentLoadException) rethrow;
       throw ContentLoadException('CEFR catalog-ka lama akhrin karin.', error);
@@ -49,20 +63,17 @@ class CefrContentRepository {
   }
 
   Future<List<CourseUnit>> loadAvailableUnits(CourseLevel level) async {
-    try {
-      final manifest = await AssetManifest.loadFromAssetBundle(_bundle);
-      final availableAssets = manifest.listAssets().toSet();
-      final availableFiles = level.unitFiles
-          .where(availableAssets.contains)
-          .toList();
-      return Future.wait(availableFiles.map(loadUnit));
-    } catch (error) {
-      if (error is ContentLoadException) rethrow;
-      throw ContentLoadException(
-        'Casharrada diyaarka ah ee ${level.id} lama akhrin karin.',
-        error,
-      );
+    final List<CourseUnit> units = [];
+    for (final path in level.unitFiles) {
+      try {
+        final unit = await loadUnit(path);
+        units.add(unit);
+      } catch (_) {
+        // Stop loading on the first missing or failed file
+        break;
+      }
     }
+    return units;
   }
 
   Future<List<PracticeExercise>> loadExam(String path) async {
@@ -83,17 +94,6 @@ class CefrContentRepository {
       return FinalExamContent.fromJson(await _readMap(path));
     } catch (error) {
       throw ContentLoadException('Final exam file-ka $path ma saxna.', error);
-    }
-  }
-
-  Future<BLevelUnit> loadBLevelUnit(String path) async {
-    try {
-      return BLevelUnit.fromJson(await _readMap(path));
-    } catch (error) {
-      throw ContentLoadException(
-        'B-level experience file-ka $path ma saxna.',
-        error,
-      );
     }
   }
 

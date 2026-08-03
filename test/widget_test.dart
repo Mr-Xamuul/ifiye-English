@@ -14,7 +14,26 @@ void main() {
 
     expect(state.courseProgress.completedLessonIds, isEmpty);
     expect(state.bestScore, 0);
-    expect(state.isCourseLessonUnlocked('lesson-not-completed'), isTrue);
+    expect(state.isCourseLessonUnlocked(null), isTrue);
+    expect(state.isCourseLessonUnlocked('lesson-not-completed'), isFalse);
+    expect(state.isCourseLessonUnlocked(null, levelId: 'A2'), isFalse);
+  });
+
+  test('A2 unlocks only after the learner passes the A1 final exam', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = await LocalStorageService.create();
+    final state = AppProvider(storage);
+
+    expect(state.isLevelUnlocked('A1'), isTrue);
+    expect(state.isLevelUnlocked('A2'), isFalse);
+    expect(state.isLevelUnlocked('B1'), isFalse);
+
+    await state.finishLevelFinalExam('A1', 75, 74, const {});
+    expect(state.isLevelUnlocked('A2'), isFalse);
+
+    await state.finishLevelFinalExam('A1', 75, 75, const {});
+    expect(state.isLevelUnlocked('A2'), isTrue);
+    expect(state.isCourseLessonUnlocked(null, levelId: 'A2'), isTrue);
   });
 
   test('versioned course progress is saved locally', () async {

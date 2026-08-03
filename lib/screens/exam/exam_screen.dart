@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/theme.dart';
 import '../../core/utils/final_exam_engine.dart';
 import '../../data/repositories/cefr_content_repository.dart';
 import '../../models/content/final_exam_models.dart';
 import '../../providers/app_provider.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/cyber_quiz_widgets.dart';
 
 class ExamScreen extends StatefulWidget {
   const ExamScreen({
@@ -31,6 +33,9 @@ class _ExamScreenState extends State<ExamScreen> {
   int index = 0;
   Map<String, String> answers = {};
   List<FinalExamQuestion> attemptQuestions = [];
+  int? _submittedScore;
+  Map<String, int>? _submittedSections;
+  bool _submitting = false;
 
   @override
   void initState() {
@@ -241,23 +246,37 @@ class _ExamScreenState extends State<ExamScreen> {
           ),
           const SizedBox(height: 12),
         ],
-        Text(
-          q.question,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+        CyberHudQuestionPanel(
+          label:
+              'FINAL EXAM // QUESTION ${(index + 1).toString().padLeft(2, '0')}',
+          child: Text(
+            q.question,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: const Color(0xFFF5F8FF),
+              fontWeight: FontWeight.w900,
+              height: 1.3,
+            ),
+          ),
         ),
         const SizedBox(height: 16),
-        ...q.options.map(
-          (option) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 52),
-                backgroundColor: selected == option
-                    ? Theme.of(context).colorScheme.primaryContainer
-                    : null,
-              ),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: q.options.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.85,
+          ),
+          itemBuilder: (context, optionIndex) {
+            final option = q.options[optionIndex];
+            final isSelected = selected == option;
+            return CyberHudOptionButton(
+              letter: String.fromCharCode(65 + optionIndex),
+              label: option,
+              accent: isSelected ? AppTheme.primary : AppTheme.secondary,
+              selected: isSelected,
               onPressed: () async {
                 setState(() => answers[q.id] = option);
                 await context.read<AppProvider>().saveLevelFinalExamSession(
@@ -267,14 +286,8 @@ class _ExamScreenState extends State<ExamScreen> {
                   attemptQuestions.map((question) => question.id).toList(),
                 );
               },
-              icon: Icon(
-                selected == option
-                    ? Icons.check_circle
-                    : Icons.radio_button_unchecked,
-              ),
-              label: Text(option),
-            ),
-          ),
+            );
+          },
         ),
         const SizedBox(height: 12),
         Row(
@@ -313,6 +326,7 @@ class _ExamScreenState extends State<ExamScreen> {
   }
 
   Future<void> _confirmSubmit(FinalExamContent exam) async {
+    if (_submitting) return;
     final unanswered = attemptQuestions.length - answers.length;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -337,20 +351,45 @@ class _ExamScreenState extends State<ExamScreen> {
     );
     if (confirmed != true || !mounted) return;
     final score = _engine.score(attemptQuestions, answers);
-    await context.read<AppProvider>().finishLevelFinalExam(
-      widget.levelId,
-      exam.passingScore,
-      score,
-      _engine.categoryScores(attemptQuestions, answers),
-    );
-    if (mounted) setState(() => finished = true);
+    final sections = _engine.categoryScores(attemptQuestions, answers);
+    final provider = context.read<AppProvider>();
+
+    // Show the result before persistence notifies listeners. Otherwise the
+    // completed session can rebuild the final question with reset progress.
+    setState(() {
+      _submitting = true;
+      _submittedScore = score;
+      _submittedSections = sections;
+      finished = true;
+    });
+    try {
+      await provider.finishLevelFinalExam(
+        widget.levelId,
+        exam.passingScore,
+        score,
+        sections,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Natiijada waa la muujiyay, laakiin keydinteedu way fashilantay. Mar kale isku day.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   Widget _result(FinalExamContent exam) {
     final progress = context.watch<AppProvider>().finalExamProgressFor(
       widget.levelId,
     );
-    final score = progress.latestScore;
+    final score = _submittedScore ?? progress.latestScore;
+    final sectionScores = _submittedSections ?? progress.sectionScores;
+    final resultPassed = progress.passed || score >= exam.passingScore;
     final category = widget.levelId == 'A2'
         ? score >= 85
               ? 'Waxqabad aad u wanaagsan'
@@ -375,16 +414,16 @@ class _ExamScreenState extends State<ExamScreen> {
         .where((question) => !answers.containsKey(question.id))
         .length;
     final incorrect = attemptQuestions.length - correct - unanswered;
-    final strongest = _engine.strongest(progress.sectionScores);
-    final weakest = _engine.weakest(progress.sectionScores);
+    final strongest = _engine.strongest(sectionScores);
+    final weakest = _engine.weakest(sectionScores);
     final recommendations = _engine.recommendations(attemptQuestions, answers);
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
         Icon(
-          progress.passed ? Icons.emoji_events : Icons.refresh,
+          resultPassed ? Icons.emoji_events : Icons.refresh,
           size: 88,
-          color: progress.passed ? Colors.amber : Colors.deepOrange,
+          color: resultPassed ? Colors.amber : Colors.deepOrange,
         ),
         Text(
           category,
@@ -398,7 +437,7 @@ class _ExamScreenState extends State<ExamScreen> {
             color: Theme.of(context).colorScheme.primary,
           ),
         ),
-        if (progress.passed && widget.levelId == 'A2')
+        if (resultPassed && widget.levelId == 'A2')
           AppCard(
             child: ListTile(
               leading: const Icon(Icons.verified_outlined),
@@ -428,7 +467,7 @@ class _ExamScreenState extends State<ExamScreen> {
                 title: const Text('Attempts'),
                 trailing: Text('${progress.attempts}'),
               ),
-              ...progress.sectionScores.entries.map(
+              ...sectionScores.entries.map(
                 (e) =>
                     ListTile(title: Text(e.key), trailing: Text('${e.value}%')),
               ),
@@ -452,12 +491,12 @@ class _ExamScreenState extends State<ExamScreen> {
           child: const Text('Dib u eeg jawaabaha'),
         ),
         OutlinedButton(onPressed: _retry, child: const Text('Mar kale qaado')),
-        if (progress.passed)
+        if (resultPassed)
           FilledButton.icon(
             onPressed: () => context.read<AppProvider>().setNavIndex(1),
             icon: const Icon(Icons.arrow_forward),
             label: Text(
-              widget.levelId == 'A2' ? 'Continue to B1' : 'U gudub A2',
+              widget.levelId == 'A2' ? 'Eeg heerarka xiga (V2)' : 'U gudub A2',
             ),
           ),
         if (widget.levelId == 'A2')
@@ -562,6 +601,9 @@ class _ExamScreenState extends State<ExamScreen> {
       started = true;
       finished = false;
       reviewing = false;
+      _submittedScore = null;
+      _submittedSections = null;
+      _submitting = false;
       index = 0;
       answers = {};
       attemptQuestions = _engine.selectAttempt(

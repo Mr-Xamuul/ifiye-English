@@ -164,52 +164,49 @@ void main() {
     expect(engine.restoreAttempt(exam, [...ids, 'missing']), isEmpty);
   });
 
-  test(
-    'A2 completion and B1 unlock obey the 69/70 boundary and persist',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final storage = await LocalStorageService.create();
-      final state = AppProvider(storage);
-      await state.recordUnitQuizScore('a1-u10', 90);
-      await state.recordUnitQuizScore('a2-u12', 88);
-      await state.completeLevelFinalReview('A2', 72);
+  test('A2 V1 completion obeys the 69/70 boundary and persists', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = await LocalStorageService.create();
+    final state = AppProvider(storage);
+    await state.recordUnitQuizScore('a1-u10', 90);
+    await state.recordUnitQuizScore('a2-u12', 88);
+    await state.completeLevelFinalReview('A2', 72);
 
-      expect(state.hasCompletedFinalReviewFor('A2'), isTrue);
-      expect(state.courseProgress.hasPassedFinalExam('A2'), isFalse);
-      await state.finishLevelFinalExam('A2', 70, 69, {'grammar': 69});
-      expect(state.a2FinalExamProgress.latestScore, 69);
-      expect(state.a2FinalExamProgress.bestScore, 69);
-      expect(state.a2FinalExamProgress.attempts, 1);
-      expect(state.a2FinalExamProgress.passed, isFalse);
-      expect(state.courseProgress.hasPassedFinalExam('A2'), isFalse);
+    expect(state.hasCompletedFinalReviewFor('A2'), isTrue);
+    expect(state.courseProgress.hasPassedFinalExam('A2'), isFalse);
+    await state.finishLevelFinalExam('A2', 70, 69, {'grammar': 69});
+    expect(state.a2FinalExamProgress.latestScore, 69);
+    expect(state.a2FinalExamProgress.bestScore, 69);
+    expect(state.a2FinalExamProgress.attempts, 1);
+    expect(state.a2FinalExamProgress.passed, isFalse);
+    expect(state.courseProgress.hasPassedFinalExam('A2'), isFalse);
 
-      await state.finishLevelFinalExam('A2', 70, 70, {'grammar': 70});
-      expect(state.a2FinalExamProgress.latestScore, 70);
-      expect(state.a2FinalExamProgress.bestScore, 70);
-      expect(state.a2FinalExamProgress.attempts, 2);
-      expect(state.a2FinalExamProgress.passed, isTrue);
-      expect(state.courseProgress.hasPassedFinalExam('A2'), isTrue);
-      expect(state.courseProgress.unitQuizScores['a2-u12'], 88);
-      expect(state.courseProgress.unitQuizScores['a1-u10'], 90);
-      expect(state.hasCompletedFinalReviewFor('A2'), isTrue);
+    await state.finishLevelFinalExam('A2', 70, 70, {'grammar': 70});
+    expect(state.a2FinalExamProgress.latestScore, 70);
+    expect(state.a2FinalExamProgress.bestScore, 70);
+    expect(state.a2FinalExamProgress.attempts, 2);
+    expect(state.a2FinalExamProgress.passed, isTrue);
+    expect(state.courseProgress.hasPassedFinalExam('A2'), isTrue);
+    expect(state.courseProgress.unitQuizScores['a2-u12'], 88);
+    expect(state.courseProgress.unitQuizScores['a1-u10'], 90);
+    expect(state.hasCompletedFinalReviewFor('A2'), isTrue);
 
-      await state.finishLevelFinalExam('A2', 70, 40, {'grammar': 40});
-      expect(state.a2FinalExamProgress.latestScore, 40);
-      expect(state.a2FinalExamProgress.bestScore, 70);
-      expect(state.a2FinalExamProgress.attempts, 3);
-      expect(state.a2FinalExamProgress.passed, isTrue);
-      expect(state.courseProgress.hasPassedFinalExam('A2'), isTrue);
+    await state.finishLevelFinalExam('A2', 70, 40, {'grammar': 40});
+    expect(state.a2FinalExamProgress.latestScore, 40);
+    expect(state.a2FinalExamProgress.bestScore, 70);
+    expect(state.a2FinalExamProgress.attempts, 3);
+    expect(state.a2FinalExamProgress.passed, isTrue);
+    expect(state.courseProgress.hasPassedFinalExam('A2'), isTrue);
 
-      final restored = AppProvider(await LocalStorageService.create());
-      await restored.initialize();
-      expect(restored.a2FinalExamProgress.latestScore, 40);
-      expect(restored.a2FinalExamProgress.bestScore, 70);
-      expect(restored.a2FinalExamProgress.attempts, 3);
-      expect(restored.a2FinalExamProgress.passed, isTrue);
-      expect(restored.courseProgress.hasPassedFinalExam('A2'), isTrue);
-      expect(restored.hasCompletedFinalReviewFor('A2'), isTrue);
-    },
-  );
+    final restored = AppProvider(await LocalStorageService.create());
+    await restored.initialize();
+    expect(restored.a2FinalExamProgress.latestScore, 40);
+    expect(restored.a2FinalExamProgress.bestScore, 70);
+    expect(restored.a2FinalExamProgress.attempts, 3);
+    expect(restored.a2FinalExamProgress.passed, isTrue);
+    expect(restored.courseProgress.hasPassedFinalExam('A2'), isTrue);
+    expect(restored.hasCompletedFinalReviewFor('A2'), isTrue);
+  });
 
   test('A1 pass threshold and progress remain backward compatible', () async {
     SharedPreferences.setMockInitialValues({});

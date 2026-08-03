@@ -64,10 +64,6 @@ flutter:
     - assets/content/
     - assets/content/a1/
     - assets/content/a2/
-    - assets/content/b1/
-    - assets/content/b2/
-    - assets/content/c1/
-    - assets/content/c2/
 
 flutter_launcher_icons:
   android: true
