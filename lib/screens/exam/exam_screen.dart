@@ -443,7 +443,7 @@ class _ExamScreenState extends State<ExamScreen> {
               leading: const Icon(Icons.verified_outlined),
               title: const Text('Waxaad dhammaystirtay heerka A2 ee app-kan.'),
               subtitle: Text(
-                'B1 waa furmay • Completion: ${progress.completionDate ?? 'la keydiyay'}',
+                'A2 waa la dhammaystiray • Completion: ${progress.completionDate ?? 'la keydiyay'}',
               ),
             ),
           ),
@@ -495,9 +495,7 @@ class _ExamScreenState extends State<ExamScreen> {
           FilledButton.icon(
             onPressed: () => context.read<AppProvider>().setNavIndex(1),
             icon: const Icon(Icons.arrow_forward),
-            label: Text(
-              widget.levelId == 'A2' ? 'Eeg heerarka xiga (V2)' : 'U gudub A2',
-            ),
+            label: Text(widget.levelId == 'A2' ? 'Eeg heerarka' : 'U gudub A2'),
           ),
         if (widget.levelId == 'A2')
           OutlinedButton(

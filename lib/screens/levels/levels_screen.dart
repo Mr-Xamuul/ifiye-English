@@ -102,14 +102,12 @@ class _LevelsList extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         const Text(
-          'V1 wuxuu ka kooban yahay A1 iyo A2. Heerarka B iyo C waxay furmi doonaan V2.',
+          'V1 wuxuu ka kooban yahay A1 iyo A2 oo keliya.',
           style: TextStyle(color: Colors.grey),
         ),
         const SizedBox(height: 14),
         ...levels.map((level) {
-          final isFutureVersion =
-              level.id.startsWith('B') || level.id.startsWith('C');
-          final unlocked = !isFutureVersion && state.isLevelUnlocked(level.id);
+          final unlocked = state.isLevelUnlocked(level.id);
           final levelCompleted = state.courseProgress.hasPassedFinalExam(
             level.id,
           );
@@ -137,9 +135,7 @@ class _LevelsList extends StatelessWidget {
                 : () => ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                        isFutureVersion
-                            ? '${level.id} waa xiran yahay. Waxaa la fasixi doonaa marka Ifiye English V2 soo baxo.'
-                            : 'Marka hore gudub ${level.requiredPreviousLevelId}.',
+                        'Marka hore gudub ${level.requiredPreviousLevelId}.',
                       ),
                     ),
                   ),
@@ -183,9 +179,7 @@ class _LevelsList extends StatelessWidget {
                         const SizedBox(height: 5),
                       ],
                       Text(
-                        isFutureVersion
-                            ? 'V2 • Xiran'
-                            : '${level.unitFiles.length} units • ${unlocked ? '${(progress * 100).round()}%' : 'Xiran'}',
+                        '${level.unitFiles.length} units • ${unlocked ? '${(progress * 100).round()}%' : 'Xiran'}',
                         style: TextStyle(
                           color: unlocked
                               ? Theme.of(context).colorScheme.primary

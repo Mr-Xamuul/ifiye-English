@@ -20,7 +20,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
     (
       'La soco heerkaaga',
-      'Barashadaada u raac nidaamka CEFR, laga bilaabo A1 ilaa C2.',
+      'Barashadaada u raac nidaamka CEFR ee V1: A1 iyo A2.',
       Icons.bar_chart_rounded,
     ),
     (

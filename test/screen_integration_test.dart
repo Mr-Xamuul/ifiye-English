@@ -5,6 +5,8 @@ import 'package:ifiye_english/providers/app_provider.dart';
 import 'package:ifiye_english/screens/home/home_screen.dart';
 import 'package:ifiye_english/screens/lessons/lessons_screen.dart';
 import 'package:ifiye_english/screens/levels/levels_screen.dart';
+import 'package:ifiye_english/screens/profile/profile_screen.dart';
+import 'package:ifiye_english/screens/shell/app_shell.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -63,7 +65,17 @@ void main() {
     expect(find.text('Numbers and Personal Information'), findsOneWidget);
     expect(find.text('Numbers 0–20'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Unit 4'));
+    final unitFourChip = find.widgetWithText(ChoiceChip, 'Unit 4');
+    expect(
+      find.descendant(
+        of: unitFourChip,
+        matching: find.byIcon(Icons.lock_outline),
+      ),
+      findsOneWidget,
+    );
+    await state.recordUnitQuizScore('a1-u03', 70);
+    await tester.pump();
+    await tester.tap(unitFourChip);
     await tester.pump();
 
     expect(find.text('Family and People'), findsOneWidget);
@@ -73,12 +85,14 @@ void main() {
     expect(
       find.descendant(
         of: unitFiveChip,
-        matching: find.byIcon(Icons.lock_open_outlined),
+        matching: find.byIcon(Icons.lock_outline),
       ),
       findsOneWidget,
     );
     expect(state.hasPassedUnit('a1-u04'), isFalse);
 
+    await state.recordUnitQuizScore('a1-u04', 70);
+    await tester.pump();
     await tester.ensureVisible(unitFiveChip);
     await tester.pump();
     await tester.tap(unitFiveChip);
@@ -91,12 +105,14 @@ void main() {
     expect(
       find.descendant(
         of: unitSixChip,
-        matching: find.byIcon(Icons.lock_open_outlined),
+        matching: find.byIcon(Icons.lock_outline),
       ),
       findsOneWidget,
     );
     expect(state.hasPassedUnit('a1-u05'), isFalse);
 
+    await state.recordUnitQuizScore('a1-u05', 70);
+    await tester.pump();
     await tester.ensureVisible(unitSixChip);
     await tester.pump();
     await tester.tap(unitSixChip);
@@ -109,12 +125,14 @@ void main() {
     expect(
       find.descendant(
         of: unitSevenChip,
-        matching: find.byIcon(Icons.lock_open_outlined),
+        matching: find.byIcon(Icons.lock_outline),
       ),
       findsOneWidget,
     );
     expect(state.hasPassedUnit('a1-u06'), isFalse);
 
+    await state.recordUnitQuizScore('a1-u06', 70);
+    await tester.pump();
     await tester.ensureVisible(unitSevenChip);
     await tester.pump();
     await tester.tap(unitSevenChip);
@@ -127,12 +145,14 @@ void main() {
     expect(
       find.descendant(
         of: unitEightChip,
-        matching: find.byIcon(Icons.lock_open_outlined),
+        matching: find.byIcon(Icons.lock_outline),
       ),
       findsOneWidget,
     );
     expect(state.hasPassedUnit('a1-u07'), isFalse);
 
+    await state.recordUnitQuizScore('a1-u07', 70);
+    await tester.pump();
     await tester.ensureVisible(unitEightChip);
     await tester.pump();
     await tester.tap(unitEightChip);
@@ -145,12 +165,14 @@ void main() {
     expect(
       find.descendant(
         of: unitNineChip,
-        matching: find.byIcon(Icons.lock_open_outlined),
+        matching: find.byIcon(Icons.lock_outline),
       ),
       findsOneWidget,
     );
     expect(state.hasPassedUnit('a1-u08'), isFalse);
 
+    await state.recordUnitQuizScore('a1-u08', 70);
+    await tester.pump();
     await tester.ensureVisible(unitNineChip);
     await tester.pump();
     await tester.tap(unitNineChip);
@@ -163,12 +185,14 @@ void main() {
     expect(
       find.descendant(
         of: unitTenChip,
-        matching: find.byIcon(Icons.lock_open_outlined),
+        matching: find.byIcon(Icons.lock_outline),
       ),
       findsOneWidget,
     );
     expect(state.hasPassedUnit('a1-u09'), isFalse);
 
+    await state.recordUnitQuizScore('a1-u09', 70);
+    await tester.pump();
     await tester.ensureVisible(unitTenChip);
     await tester.pump();
     await tester.tap(unitTenChip);
@@ -181,7 +205,7 @@ void main() {
     expect(
       find.descendant(
         of: finalReviewChip,
-        matching: find.byIcon(Icons.lock_open_outlined),
+        matching: find.byIcon(Icons.lock_outline),
       ),
       findsOneWidget,
     );
@@ -200,7 +224,7 @@ void main() {
     expect(
       find.descendant(
         of: finalExamChip,
-        matching: find.byIcon(Icons.lock_open_outlined),
+        matching: find.byIcon(Icons.lock_outline),
       ),
       findsOneWidget,
     );
@@ -252,20 +276,60 @@ void main() {
     expect(find.text('Heerarka CEFR'), findsOneWidget);
     expect(find.text('A1'), findsOneWidget);
     expect(find.text('A2'), findsOneWidget);
-    expect(find.text('B1'), findsOneWidget);
-    expect(find.text('B2'), findsOneWidget);
-    expect(find.text('C1'), findsOneWidget);
-    expect(find.text('C2'), findsOneWidget);
-    expect(find.text('V2 • Xiran'), findsNWidgets(4));
+    expect(find.text('B1'), findsNothing);
+    expect(find.text('B2'), findsNothing);
+    expect(find.text('C1'), findsNothing);
+    expect(find.text('C2'), findsNothing);
+  });
 
-    // B1 remains visible, but V1 must never open its unfinished content.
-    await tester.tap(find.text('B1'));
-    await tester.pump();
-    expect(
-      find.text(
-        'B1 waa xiran yahay. Waxaa la fasixi doonaa marka Ifiye English V2 soo baxo.',
+  testWidgets('Home and Profile switch to A2 after passing A1', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = await LocalStorageService.create();
+    final state = AppProvider(storage);
+    await state.finishLevelFinalExam('A1', 75, 75, const {});
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: state,
+        child: const MaterialApp(home: Scaffold(body: HomeScreen())),
       ),
-      findsOneWidget,
     );
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+
+    expect(find.text('A2 • Elementary'), findsOneWidget);
+    expect(find.text('Past Events and Experiences'), findsOneWidget);
+    expect(find.textContaining('Casharrada A2 Unit 1'), findsOneWidget);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: state,
+        child: const MaterialApp(home: ProfileScreen()),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Heerka A2'), findsOneWidget);
+    expect(find.text('A2 waa furanyahay'), findsOneWidget);
+    expect(find.text('B1'), findsNothing);
+
+    state.setNavIndex(2);
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: state,
+        child: const MaterialApp(home: AppShell()),
+      ),
+    );
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+
+    expect(find.text('Past Events and Experiences'), findsOneWidget);
+    expect(find.text('A1 – Beginner'), findsNothing);
   });
 }

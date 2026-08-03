@@ -9,16 +9,17 @@ import '../saved/saved_screen.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({super.key});
-  static const pages = [
-    HomeScreen(),
-    LevelsScreen(),
-    LessonsScreen(),
-    SavedScreen(),
-    ExamScreen(),
-  ];
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppProvider>();
+    final levelId = state.currentLevelId;
+    final pages = [
+      const HomeScreen(),
+      const LevelsScreen(),
+      LessonsScreen(key: ValueKey('learn-$levelId'), levelId: levelId),
+      const SavedScreen(),
+      ExamScreen(key: ValueKey('exam-$levelId'), levelId: levelId),
+    ];
     return Scaffold(
       body: IndexedStack(index: state.navIndex, children: pages),
       bottomNavigationBar: NavigationBar(

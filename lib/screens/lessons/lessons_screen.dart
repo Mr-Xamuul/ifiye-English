@@ -10,9 +10,15 @@ import '../quiz/unit_quiz_screen.dart';
 import '../exam/exam_screen.dart';
 
 class LessonsScreen extends StatefulWidget {
-  const LessonsScreen({this.showBack = false, this.level, super.key});
+  const LessonsScreen({
+    this.showBack = false,
+    this.level,
+    this.levelId = 'A1',
+    super.key,
+  });
   final bool showBack;
   final CourseLevel? level;
+  final String levelId;
 
   @override
   State<LessonsScreen> createState() => _LessonsScreenState();
@@ -26,7 +32,9 @@ class _LessonsScreenState extends State<LessonsScreen> {
   void initState() {
     super.initState();
     final repository = CefrContentRepository();
-    _units = widget.level == null
+    _units = widget.level != null
+        ? _loadLevelUnits(repository, widget.level!)
+        : widget.levelId == 'A1'
         ? Future.wait([
             repository.loadUnit('assets/content/a1/unit_01.json'),
             repository.loadUnit('assets/content/a1/unit_02.json'),
@@ -40,7 +48,17 @@ class _LessonsScreenState extends State<LessonsScreen> {
             repository.loadUnit('assets/content/a1/unit_10.json'),
             repository.loadUnit('assets/content/a1/final_review.json'),
           ])
-        : _loadLevelUnits(repository, widget.level!);
+        : _loadLevelById(repository, widget.levelId);
+  }
+
+  Future<List<CourseUnit>> _loadLevelById(
+    CefrContentRepository repository,
+    String levelId,
+  ) async {
+    final level = await repository.loadLevel(
+      'assets/content/${levelId.toLowerCase()}/level.json',
+    );
+    return _loadLevelUnits(repository, level);
   }
 
   Future<List<CourseUnit>> _loadLevelUnits(
@@ -75,6 +93,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
           );
         }
         final units = snapshot.data!;
+        final levelId = widget.level?.id ?? widget.levelId;
         if (units.isEmpty) {
           return const EmptyState(
             icon: Icons.upcoming_outlined,
@@ -83,11 +102,11 @@ class _LessonsScreenState extends State<LessonsScreen> {
         }
         return Column(
           children: [
-            if (widget.level != null && widget.level!.id != 'A1')
+            if (levelId != 'A1')
               _A2UnitSelector(
                 selectedUnit: _selectedUnit,
                 availableUnits: units,
-                plannedUnitCount: widget.level!.unitFiles.length,
+                plannedUnitCount: widget.level?.unitFiles.length ?? 12,
                 onSelected: (value) => setState(() => _selectedUnit = value),
               )
             else
@@ -109,7 +128,14 @@ class _LessonsScreenState extends State<LessonsScreen> {
     );
     return widget.showBack
         ? Scaffold(
-            appBar: AppBar(title: Text(widget.level?.title ?? 'A1 – Beginner')),
+            appBar: AppBar(
+              title: Text(
+                widget.level?.title ??
+                    (widget.levelId == 'A2'
+                        ? 'A2 – Elementary'
+                        : 'A1 – Beginner'),
+              ),
+            ),
             body: content,
           )
         : SafeArea(child: content);

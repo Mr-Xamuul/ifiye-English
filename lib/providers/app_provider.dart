@@ -54,6 +54,8 @@ class AppProvider extends ChangeNotifier {
     _ => false,
   };
 
+  String get currentLevelId => isLevelUnlocked('A2') ? 'A2' : 'A1';
+
   bool isCourseLessonUnlocked(
     String? previousLessonId, {
     String levelId = 'A1',

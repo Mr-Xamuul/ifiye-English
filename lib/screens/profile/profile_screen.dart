@@ -7,21 +7,33 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppProvider>();
+    final levelId = s.currentLevelId;
+    final levelCompleted = s.courseProgress.hasPassedFinalExam(levelId);
+    final completedAtLevel = s.courseProgress.completedLessonIds
+        .where((id) => id.startsWith('${levelId.toLowerCase()}-'))
+        .length;
+    final levelBestScore = s.courseProgress.finalExamScores[levelId] ?? 0;
     return Scaffold(
       appBar: AppBar(title: const Text('Profile & Settings')),
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          const Center(
+          Center(
             child: Column(
               children: [
-                CircleAvatar(radius: 42, child: Icon(Icons.person, size: 45)),
-                SizedBox(height: 10),
-                Text(
+                const CircleAvatar(
+                  radius: 42,
+                  child: Icon(Icons.person, size: 45),
+                ),
+                const SizedBox(height: 10),
+                const Text(
                   'Arday',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
                 ),
-                Text('Heerka A1', style: TextStyle(color: Colors.grey)),
+                Text(
+                  'Heerka $levelId${levelCompleted ? ' • La dhammeeyey' : ''}',
+                  style: const TextStyle(color: Colors.grey),
+                ),
               ],
             ),
           ),
@@ -32,9 +44,7 @@ class ProfileScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.menu_book),
                   title: const Text('Casharro la dhammaystiray'),
-                  trailing: Text(
-                    '${s.courseProgress.completedLessonIds.length}',
-                  ),
+                  trailing: Text('$completedAtLevel'),
                 ),
                 ListTile(
                   leading: const Icon(Icons.bookmark),
@@ -44,7 +54,21 @@ class ProfileScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.emoji_events),
                   title: const Text('Imtixaanka ugu fiican'),
-                  trailing: Text('${s.bestScore}%'),
+                  trailing: Text('$levelBestScore%'),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.route_outlined),
+                  title: const Text('Progression-ka A1 → A2'),
+                  subtitle: Text(
+                    s.isLevelUnlocked('A2')
+                        ? 'A2 waa furanyahay'
+                        : 'Gudub A1 Final Exam si A2 u furmo',
+                  ),
+                  trailing: Icon(
+                    s.isLevelUnlocked('A2')
+                        ? Icons.lock_open_outlined
+                        : Icons.lock_outline,
+                  ),
                 ),
               ],
             ),

@@ -10,72 +10,76 @@ import '../profile/profile_screen.dart';
 import '../quiz/unit_quiz_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({this.repository, super.key});
+
+  final CefrContentRepository? repository;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late final Future<List<CourseUnit>> _units = Future.wait([
-    CefrContentRepository().loadUnit('assets/content/a1/unit_01.json'),
-    CefrContentRepository().loadUnit('assets/content/a1/unit_02.json'),
-    CefrContentRepository().loadUnit('assets/content/a1/unit_03.json'),
-    CefrContentRepository().loadUnit('assets/content/a1/unit_04.json'),
-    CefrContentRepository().loadUnit('assets/content/a1/unit_05.json'),
-    CefrContentRepository().loadUnit('assets/content/a1/unit_06.json'),
-    CefrContentRepository().loadUnit('assets/content/a1/unit_07.json'),
-    CefrContentRepository().loadUnit('assets/content/a1/unit_08.json'),
-    CefrContentRepository().loadUnit('assets/content/a1/unit_09.json'),
-    CefrContentRepository().loadUnit('assets/content/a1/unit_10.json'),
-  ]);
+  late final Future<Map<String, List<CourseUnit>>> _unitsByLevel =
+      _loadUnitsByLevel();
+
+  Future<Map<String, List<CourseUnit>>> _loadUnitsByLevel() async {
+    final repository = widget.repository ?? CefrContentRepository();
+    final levels = await repository.loadLevels();
+    final entries = await Future.wait(
+      levels
+          .where((level) => level.id == 'A1' || level.id == 'A2')
+          .map(
+            (level) async =>
+                MapEntry(level.id, await repository.loadAvailableUnits(level)),
+          ),
+    );
+    return Map.fromEntries(entries);
+  }
 
   @override
   Widget build(BuildContext context) => SafeArea(
-    child: FutureBuilder<List<CourseUnit>>(
-      future: _units,
+    child: FutureBuilder<Map<String, List<CourseUnit>>>(
+      future: _unitsByLevel,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (!snapshot.hasData) {
+        if (snapshot.hasError || !snapshot.hasData) {
           return const EmptyState(
             icon: Icons.error_outline,
             message: 'Xogta waxbarashada lama furin. Fadlan app-ka dib u fur.',
           );
         }
-        return _Dashboard(units: snapshot.data!);
+        final levelId = context.watch<AppProvider>().currentLevelId;
+        final units = snapshot.data![levelId];
+        if (units == null || units.isEmpty) {
+          return EmptyState(
+            icon: Icons.error_outline,
+            message: 'Casharrada $levelId lama heli karo.',
+          );
+        }
+        return _Dashboard(levelId: levelId, units: units);
       },
     ),
   );
 }
 
 class _Dashboard extends StatelessWidget {
-  const _Dashboard({required this.units});
+  const _Dashboard({required this.levelId, required this.units});
+  final String levelId;
   final List<CourseUnit> units;
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppProvider>();
-    final unit = state.hasPassedUnit('a1-u09')
-        ? units[9]
-        : state.hasPassedUnit('a1-u08')
-        ? units[8]
-        : state.hasPassedUnit('a1-u07')
-        ? units[7]
-        : state.hasPassedUnit('a1-u06')
-        ? units[6]
-        : state.hasPassedUnit('a1-u05')
-        ? units[5]
-        : state.hasPassedUnit('a1-u04')
-        ? units[4]
-        : state.hasPassedUnit('a1-u03')
-        ? units[3]
-        : state.hasPassedUnit('a1-u02')
-        ? units[2]
-        : state.hasPassedUnit('a1-u01')
-        ? units[1]
-        : units[0];
+    final unlockedUnits = units
+        .where(
+          (item) =>
+              item.requiredPreviousUnitId == null ||
+              state.hasPassedUnit(item.requiredPreviousUnitId!),
+        )
+        .toList();
+    final unit = unlockedUnits.isEmpty ? units.first : unlockedUnits.last;
     final completedIds = state.courseProgress.completedLessonIds;
     final completedCount = unit.lessons
         .where((lesson) => completedIds.contains(lesson.id))
@@ -141,9 +145,9 @@ class _Dashboard extends StatelessWidget {
                   style: TextStyle(color: Colors.white70),
                 ),
                 const SizedBox(height: 5),
-                const Text(
-                  'A1 • Beginner',
-                  style: TextStyle(
+                Text(
+                  '$levelId • ${levelId == 'A1' ? 'Beginner' : 'Elementary'}',
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 25,
                     fontWeight: FontWeight.bold,
@@ -163,7 +167,7 @@ class _Dashboard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'A1: $totalCompleted ka mid ah $totalLessons cashar • Unit ${unit.unitNumber}: $completedCount/${unit.lessons.length}',
+                  '$levelId: $totalCompleted ka mid ah $totalLessons cashar • Unit ${unit.unitNumber}: $completedCount/${unit.lessons.length}',
                   style: const TextStyle(color: Colors.white),
                 ),
                 const SizedBox(height: 14),
@@ -234,11 +238,12 @@ class _Dashboard extends StatelessWidget {
             ),
           ],
         ),
-        SectionTitle('Casharrada A1 Unit ${unit.unitNumber}'),
+        SectionTitle('Casharrada $levelId Unit ${unit.unitNumber}'),
         ...unit.lessons.take(3).map((lesson) {
           final complete = completedIds.contains(lesson.id);
           final unlocked = state.isCourseLessonUnlocked(
             lesson.requiredPreviousLessonId,
+            levelId: levelId,
           );
           return AppCard(
             onTap: unlocked
@@ -275,7 +280,10 @@ class _Dashboard extends StatelessWidget {
         .where(
           (lesson) =>
               !state.courseProgress.completedLessonIds.contains(lesson.id) &&
-              state.isCourseLessonUnlocked(lesson.requiredPreviousLessonId),
+              state.isCourseLessonUnlocked(
+                lesson.requiredPreviousLessonId,
+                levelId: levelId,
+              ),
         )
         .firstOrNull;
     if (next != null) {

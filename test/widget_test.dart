@@ -27,12 +27,14 @@ void main() {
     expect(state.isLevelUnlocked('A1'), isTrue);
     expect(state.isLevelUnlocked('A2'), isFalse);
     expect(state.isLevelUnlocked('B1'), isFalse);
+    expect(state.currentLevelId, 'A1');
 
     await state.finishLevelFinalExam('A1', 75, 74, const {});
     expect(state.isLevelUnlocked('A2'), isFalse);
 
     await state.finishLevelFinalExam('A1', 75, 75, const {});
     expect(state.isLevelUnlocked('A2'), isTrue);
+    expect(state.currentLevelId, 'A2');
     expect(state.isCourseLessonUnlocked(null, levelId: 'A2'), isTrue);
   });
 
